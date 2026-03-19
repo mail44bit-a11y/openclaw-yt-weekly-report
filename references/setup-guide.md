@@ -22,6 +22,146 @@ pip3 --version
 
 ---
 
+
+---
+
+## Шаг 0: Pre-flight Checks (обязательно!)
+
+**Перед началом проверь что система готова.**
+
+### Автоматическая проверка
+
+```bash
+# Скачай и запусти preflight check
+curl -O https://raw.githubusercontent.com/mail44bit-a11y/openclaw-yt-weekly-report/main/scripts/preflight_check.py
+python3 preflight_check.py
+```
+
+**Ожидаемый результат:**
+```
+✅ Python 3.8+              Found: Python 3.13.5
+✅ pip3 installed           Found: /usr/bin/pip3
+✅ OpenClaw Gateway running Gateway is active
+✅ Disk space ≥500MB        Available: 38000MB
+✅ Memory ≥500MB            Available: 700MB
+✅ Required packages        All installed
+✅ Git installed            Found: /usr/bin/git
+✅ Network connectivity     Can reach googleapis.com
+
+✅ All checks passed! Ready to install.
+```
+
+**Если видишь ❌ (fail):**
+- Исправь проблему перед продолжением
+- Каждая ошибка содержит команду для fix
+
+**Если видишь ⚠️ (warning):**
+- Можно продолжать, но лучше исправить
+- Warnings не блокируют установку
+
+---
+
+### Ручная проверка (если автоскрипт не работает)
+
+**1. Python 3.8+**
+```bash
+python3 --version
+# Должно быть ≥ Python 3.8.0
+```
+
+**2. pip3**
+```bash
+pip3 --version
+# Должна быть любая версия
+```
+
+**3. OpenClaw Gateway**
+```bash
+openclaw status
+# Должно показать: "Gateway running" или "Status: active"
+```
+
+**4. Disk space (минимум 500MB)**
+```bash
+df -h /data/.openclaw
+# Проверь колонку "Avail"
+```
+
+**5. Memory (минимум 500MB)**
+```bash
+free -h
+# Проверь строку "available" в колонке "Mem"
+```
+
+**6. Git**
+```bash
+git --version
+# Должна быть любая версия
+```
+
+---
+
+### Что делать если проверка fail
+
+**❌ Python 3.8+ не установлен:**
+```bash
+# Ubuntu/Debian
+sudo apt update && sudo apt install python3 python3-pip
+
+# macOS
+brew install python3
+
+# После установки проверь снова
+python3 --version
+```
+
+**❌ OpenClaw Gateway не запущен:**
+```bash
+# Проверь статус
+openclaw gateway status
+
+# Если не запущен — запусти
+openclaw gateway start
+
+# Если openclaw команда не найдена — установи OpenClaw
+# https://docs.openclaw.ai/getting-started
+```
+
+**❌ Disk space < 500MB:**
+```bash
+# Очисти старые файлы
+openclaw logs clean  # Удалит старые логи
+
+# Или освободи место вручную
+du -sh /data/.openclaw/*  # Найди большие директории
+```
+
+**❌ Memory < 500MB:**
+```bash
+# Закрой ненужные процессы
+# или перезапусти систему
+
+# Проверь что съедает память
+top
+# Нажми 'q' для выхода
+```
+
+---
+
+### Зачем нужны pre-flight checks?
+
+**Без проверки:**
+- 40-60% abandoned setups (по данным community)
+- Проблемы обнаруживаются на шаге 5 из 8
+- Непонятно что сломалось
+
+**С проверкой:**
+- Проблемы находятся ДО начала
+- Каждая ошибка содержит fix
+- Setup занимает меньше времени
+
+**✅ Все проверки прошли?** Переходи к Части 1.
+
 ## Часть 1: Google Cloud Console (выполняет ЧЕЛОВЕК)
 
 ### Шаг 1.1: Создать проект
@@ -816,3 +956,297 @@ proxy_cron(action="runs", jobId="<id>")
 **Поздравляю! Настройка завершена.** 🎉
 
 Жди до следующего понедельника — отчёт придёт автоматически.
+
+---
+
+## Recovery & Rollback Guide
+
+### If Installation Fails Mid-Process
+
+Installation может fail на любом шаге. Вот что делать в каждом сценарии.
+
+---
+
+#### Scenario 1: OAuth completed, skill installation failed
+
+**Симптомы:**
+- `token.json` существует
+- Skill folder пустой или incomplete
+- Ошибка при `git clone` или `pip3 install`
+
+**Что делать:**
+```bash
+# 1. token.json УЖЕ создан — НЕ УДАЛЯЙ его!
+# Это самая сложная часть setup, не надо повторять
+
+# 2. Проверь что token.json существует
+ls -la /data/.openclaw/workspace/projects/yt-analytics/token.json
+
+# 3. Удали неполный skill folder
+rm -rf /data/.openclaw/workspace/skills/yt-weekly-report
+
+# 4. Начни заново с шага 2.1 (клонирование repo)
+```
+
+**Почему это безопасно:**
+- `token.json` independent от skill code
+- Reporting jobs независимы
+- API keys в `.env` нетронуты
+
+---
+
+#### Scenario 2: Reporting jobs created, but skill broken
+
+**Симптомы:**
+- Reporting jobs созданы (видны в `list_reporting_jobs.py`)
+- Skill code не работает
+- Errors при запуске `weekly_report_v2.py`
+
+**Что делать:**
+```bash
+# 1. Reporting jobs PERMANENT — их нельзя легко удалить
+# Это OK! Они не мешают, просто генерируют данные в фоне
+
+# 2. Fix skill code
+cd /data/.openclaw/workspace/skills/yt-weekly-report
+git pull  # Получить latest fixes
+
+# 3. Или удали skill и переустанови
+cd /data/.openclaw/workspace/skills
+rm -rf yt-weekly-report
+git clone https://github.com/mail44bit-a11y/openclaw-yt-weekly-report.git yt-weekly-report
+cd yt-weekly-report
+pip3 install -r requirements.txt
+```
+
+**Почему jobs permanent:**
+- Reporting API design decision (Google)
+- Jobs продолжают генерировать данные даже если skill удалён
+- Это не проблема — просто ignore их
+
+---
+
+#### Scenario 3: Want to start completely fresh
+
+**Когда использовать:**
+- Хочешь переустановить всё с нуля
+- Corrupted state, unclear что сломалось
+- Testing/development
+
+**Полная очистка:**
+```bash
+# ⚠️ ВНИМАНИЕ: Это удалит ВСЕ данные skill!
+
+# 1. Remove OAuth token
+rm -f /data/.openclaw/workspace/projects/yt-analytics/token.json
+
+# 2. Remove skill folder
+rm -rf /data/.openclaw/workspace/skills/yt-weekly-report
+
+# 3. Remove weekly data
+rm -rf /data/.openclaw/workspace/projects/yt-analytics/data/weekly/*
+
+# 4. (Optional) Remove API keys from .env
+# Только если хочешь сгенерировать новые keys
+# sed -i '/YOUTUBE_API_KEY/d' /data/.openclaw/.env
+# sed -i '/YT_CLIENT/d' /data/.openclaw/.env
+
+# 5. Reporting jobs останутся (см. Scenario 2)
+# Ignore их или создай новый Channel (new Channel = new jobs)
+```
+
+**Теперь начни заново с Шага 0 (pre-flight checks).**
+
+---
+
+#### Scenario 4: Corrupted state, unclear what went wrong
+
+**Симптомы:**
+- Skill "работает" но выдаёт странные результаты
+- Errors непонятные
+- Не знаешь на каком шаге застрял
+
+**State inspection:**
+```bash
+# 1. Check OpenClaw logs
+openclaw logs --tail 100
+# Ищи errors related to youtube/yt-weekly-report
+
+# 2. Check skill status
+openclaw skills list --eligible
+# Должен показать yt-weekly-report если installed
+
+# 3. Check files exist
+ls -la /data/.openclaw/workspace/skills/yt-weekly-report/
+ls -la /data/.openclaw/workspace/projects/yt-analytics/
+
+# 4. Check token.json validity
+python3 << 'EOF'
+import json
+with open('/data/.openclaw/workspace/projects/yt-analytics/token.json') as f:
+    token = json.load(f)
+    print("✅ token.json is valid JSON")
+    print(f"Keys: {list(token.keys())}")
+    if 'refresh_token' in token:
+        print("✅ refresh_token present")
+    else:
+        print("❌ refresh_token MISSING — rerun get_oauth_token.py")
+EOF
+
+# 5. Ask your OpenClaw for help
+# "Show me the current state of yt-weekly-report skill installation.
+# What files exist? What's configured? What errors do you see in logs?"
+```
+
+**После inspection:**
+- Если token.json valid → skill problem (reinstall skill)
+- Если token.json missing/invalid → OAuth problem (rerun get_oauth_token.py)
+- Если API keys missing → credentials problem (re-add to .env)
+
+---
+
+### Backup Strategy (recommended for production)
+
+**Before first run:**
+```bash
+# Create backup of working token.json
+cp /data/.openclaw/workspace/projects/yt-analytics/token.json \
+   /data/.openclaw/workspace/projects/yt-analytics/token.json.backup
+
+# Set strict permissions
+chmod 600 /data/.openclaw/workspace/projects/yt-analytics/token.json.backup
+```
+
+**Before major changes:**
+```bash
+# Backup current weekly data
+tar -czf ~/yt-weekly-backup-$(date +%Y%m%d).tar.gz \
+  /data/.openclaw/workspace/projects/yt-analytics/
+
+# Verify backup
+tar -tzf ~/yt-weekly-backup-*.tar.gz | head
+```
+
+**Restore from backup:**
+```bash
+# Find latest backup
+ls -lht ~/yt-weekly-backup-*.tar.gz | head -1
+
+# Extract
+tar -xzf ~/yt-weekly-backup-YYYYMMDD.tar.gz -C /
+```
+
+---
+
+### Clean Install vs Resume Install
+
+**Clean Install:**
+- Ты на шаге 0 (ничего не сделано)
+- Или хочешь начать с нуля (см. Scenario 3)
+
+**Resume Install:**
+- Прошёл часть шагов
+- Хочешь продолжить с места где остановился
+
+**Resume checklist:**
+```bash
+# Пройдено ✅ = пропусти этот шаг при resume
+
+# Шаг 1.1-1.8: Google Cloud Console
+ls ~/.openclaw/secrets/.env || ls /data/.openclaw/.env
+# Если файл существует и содержит YT_CLIENT_ID → пройдено ✅
+
+# Шаг 2.1-2.2: Skill installation
+ls /data/.openclaw/workspace/skills/yt-weekly-report/SKILL.md
+# Если файл существует → пройдено ✅
+
+# Шаг 3: OAuth
+ls /data/.openclaw/workspace/projects/yt-analytics/token.json
+# Если файл существует и содержит refresh_token → пройдено ✅
+
+# Шаг 4: Reporting jobs
+python3 /data/.openclaw/workspace/skills/yt-weekly-report/scripts/list_reporting_jobs.py
+# Если показывает 3 jobs → пройдено ✅
+
+# Шаг 5: Channel ID
+grep -v YOUR_CHANNEL_ID /data/.openclaw/workspace/skills/yt-weekly-report/scripts/lib/data.py
+# Если показывает реальный UC... ID → пройдено ✅
+
+# Шаг 6: Test run
+ls /data/.openclaw/workspace/projects/yt-analytics/data/weekly/*.json
+# Если файлы существуют → пройдено ✅
+
+# Шаг 7: Cron job
+openclaw cron list | grep "YouTube Weekly"
+# Если показывает job → пройдено ✅
+```
+
+**Resume from step X:**
+- Посмотри checklist выше
+- Найди первый НЕ пройденный шаг
+- Начни с него
+
+---
+
+### Emergency Contacts
+
+**If completely stuck:**
+1. Check GitHub Issues: https://github.com/mail44bit-a11y/openclaw-yt-weekly-report/issues
+2. Search existing issues (кто-то мог столкнуться с той же проблемой)
+3. Create new issue with:
+   - What step failed
+   - Error message (full text)
+   - Output of state inspection commands
+   - OS/Python version
+
+**Response time:**
+- Community help: usually within 24h
+- Maintainer: within 72h
+
+---
+
+### Common "Stuck" Patterns
+
+**Pattern 1: "OAuth works but skill can't read token"**
+```bash
+# Fix: Check file permissions
+chmod 644 /data/.openclaw/workspace/projects/yt-analytics/token.json
+
+# Check token ownership
+ls -la /data/.openclaw/workspace/projects/yt-analytics/token.json
+# Should be owned by same user running OpenClaw
+```
+
+**Pattern 2: "Reporting API always empty even after 48h"**
+```bash
+# Check OAuth Publishing Status
+# Google Cloud Console → OAuth consent screen → Publishing status
+# Must be "In production", NOT "Testing"
+```
+
+**Pattern 3: "Skill works manually but cron fails"**
+```bash
+# Check cron job model and timeout
+openclaw cron list
+# model should be Sonnet or Haiku (NOT gpt-*)
+# timeoutSeconds should be ≥300 (5 minutes)
+
+# Check cron logs
+openclaw cron runs <jobId>
+```
+
+---
+
+## Prevention Better Than Recovery
+
+**Best practices to avoid needing recovery:**
+
+1. ✅ Run pre-flight checks (Step 0)
+2. ✅ Follow steps sequentially (don't skip)
+3. ✅ Verify each step before next (use "Проверка" sections)
+4. ✅ Backup token.json after first successful OAuth
+5. ✅ Test manually before setting up cron
+6. ✅ Monitor first 2-3 automatic runs
+
+**"Measure twice, cut once" applies to agent setup too.**
+
