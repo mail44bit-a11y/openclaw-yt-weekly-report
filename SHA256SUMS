@@ -1,7 +1,9 @@
 09fd191cfe504cefeeeb273149da84b0a1871803a2e21b65421ff951d4d6fdaf  ./scripts/lib/auth.py
 169f2ec57b6a8a76e07f6fb94c3cff14ac7abfe492d2b9cc3411d7249bd7b3a5  ./references/monthly-report.md
 1918e7c17da5587ddfd466192ec4df1da7e0bfb59701b3905e440b376ecaa260  ./scripts/weekly_report_v2.py
-3bc11af2834022986bbe4ab377a9f4f4d0f24bf0409c94f79ca82471a3169d01  ./README.md
+1e3360c7beda678a57c7c92abb2f02992f768b6d6a86184e0ddadf9be9b1b8d1  ./README.md
+2436112b625be9ffdda945490506a38f1978190143384f972ed85de31dd5cc5d  ./SECURITY.md
+2dda82d96e9f6af2e7def9f64b71c0110618c6213e3c4d16ea6e95f22af4959f  ./public-key.asc
 54040c92f603cb3c7737398ff9d5c3356409fef70b13cc003aa4df9186489d52  ./QUICK-START.md
 5d5dc3c2597dba28812de2dfc53567d9bea8522b707871b2a9816e0ea7a74e83  ./scripts/get_oauth_token.py
 64ea86c31e31bc186c5552dcbe11df54b912f7c2a4e81943605cd51abccfb17c  ./scripts/get_channel_id.py
@@ -10,7 +12,8 @@
 7c4d5ea53131ec9eb18375c2277612a39f7eea47aad64255dd24b77e9d175774  ./scripts/lib/__init__.py
 85ce35d29b0ba9d38a04bbf81a6b315234cf53905fa93532b79c2c71a390c009  ./requirements.txt
 a6c4fa876a12cd12afe110bdfa4ea7694a84986ac1f9017fbef297d2dbc34935  ./scripts/lib/data.py
+a823615173c1e66a528596eedb3f5edba48eef105f6856d2a4d82c91e2d7600e  ./CHANGELOG.md
 a960b7e4ce7e77b76e82f90f451f48c3303f941e06e951faf441115928acbefb  ./scripts/list_reporting_jobs.py
+bd5c16baf114e05f4c96caf4eccf859c632ec1a2532c1569b698f9e2883c9eaa  ./scripts/preflight_check.py
+c67573b707ec90bd470395a0ebf7e492766b11cbc7b7d2939ed03f1242472ca9  ./references/setup-guide.md
 e370e3b1107bdced5c90e502a2c246323afedda2c685d6fa920840bfad14efcc  ./scripts/create_reporting_jobs.py
-ea58ef0f43acd6f22fa83a41bd8c7929db7821006deffb8c5755c24fb1f68dff  ./references/setup-guide-old.md
-f6e7bde994f572641efde313c3649f9496e4144ccb0b7c16f7314be8b1afe48c  ./references/setup-guide.md
