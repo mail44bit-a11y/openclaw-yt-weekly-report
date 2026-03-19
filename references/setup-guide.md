@@ -1,114 +1,188 @@
-# Пошаговая инструкция: Настройка YouTube Analytics API
+# Подробная инструкция: Настройка YouTube Weekly Report
 
-## Шаг 1: YouTube Data API v3 (простой API key)
+Этот гайд проведёт тебя через ВСЕ шаги настройки от начала до конца.
 
-YouTube Data API v3 используется для получения базовой информации о видео (названия, длительность, общее количество подписчиков).
-
-### 1.1 Создать проект в Google Cloud Console
-
-1. Перейди на https://console.cloud.google.com/
-2. Нажми **"Select a project"** → **"New Project"**
-3. Название: `youtube-analytics-bot`
-4. Нажми **"Create"**
-
-### 1.2 Включить YouTube Data API v3
-
-1. В меню слева: **"APIs & Services"** → **"Library"**
-2. Найди **"YouTube Data API v3"**
-3. Нажми **"Enable"**
-
-### 1.3 Создать API Key
-
-1. В меню слева: **"APIs & Services"** → **"Credentials"**
-2. Нажми **"+ CREATE CREDENTIALS"** → **"API key"**
-3. Скопируй созданный ключ (например: `AIzaSyC...xYZ`)
-4. (Опционально) Нажми на ключ → **"Restrict Key"** → выбери **"YouTube Data API v3"** → Save
-
-### 1.4 Сохранить API key
-
-```bash
-echo 'YOUTUBE_API_KEY="AIzaSyC...xYZ"' >> /data/.openclaw/.env
-```
-
-Замени `AIzaSyC...xYZ` на свой ключ.
+**Что получишь в итоге:**
+Каждый понедельник в 10:00 в Telegram автоматический отчёт с просмотрами, CTR, источниками трафика и рекомендациями.
 
 ---
 
-## Шаг 2: YouTube Analytics API + Reporting API (OAuth)
+## Предварительные требования
 
-YouTube Analytics API и YouTube Reporting API требуют OAuth 2.0 авторизации, потому что дают доступ к приватной аналитике канала.
+- OpenClaw установлен и настроен
+- YouTube канал (твой или клиента)
+- Google аккаунт владельца канала
+- Python 3.8+ и pip3
 
-### 2.1 Включить YouTube Analytics API
-
-1. В Google Cloud Console: **"APIs & Services"** → **"Library"**
-2. Найди **"YouTube Analytics API"**
-3. Нажми **"Enable"**
-
-### 2.2 Включить YouTube Reporting API
-
-1. В **"Library"** найди **"YouTube Reporting API"**
-2. Нажми **"Enable"**
-
-### 2.3 Создать OAuth Consent Screen
-
-1. В меню слева: **"APIs & Services"** → **"OAuth consent screen"**
-2. Выбери **"External"** (если у тебя нет Google Workspace)
-3. Нажми **"Create"**
-
-Заполни:
-
-- **App name:** `YouTube Analytics Bot`
-- **User support email:** твой email
-- **Developer contact:** твой email
-- Остальное можно оставить пустым
-
-4. Нажми **"Save and Continue"**
-
-### 2.4 Добавить Scopes
-
-1. На странице **"Scopes"** нажми **"Add or Remove Scopes"**
-2. Отметь эти scopes:
-   - `https://www.googleapis.com/auth/youtube.readonly`
-   - `https://www.googleapis.com/auth/yt-analytics.readonly`
-3. Нажми **"Update"** → **"Save and Continue"**
-
-### 2.5 Добавить Test Users
-
-1. На странице **"Test users"** нажми **"+ Add Users"**
-2. Введи email аккаунта владельца YouTube канала
-3. Нажми **"Save and Continue"**
-
-### 2.6 Создать OAuth Client ID
-
-1. В меню слева: **"APIs & Services"** → **"Credentials"**
-2. Нажми **"+ CREATE CREDENTIALS"** → **"OAuth client ID"**
-3. Application type: **"Desktop app"**
-4. Name: `youtube-analytics-desktop`
-5. Нажми **"Create"**
-
-Скачай JSON файл с credentials:
-
-- Нажми на иконку **Download** (справа от созданного Client ID)
-- Сохрани файл как `client_secret.json`
-
-### 2.7 Извлечь Client ID и Client Secret
-
-Открой скачанный `client_secret.json`:
-
-```json
-{
-  "installed": {
-    "client_id": "123456789-abcdefg.apps.googleusercontent.com",
-    "client_secret": "GOCSPX-aBcDeFgHiJkLmNoPqRsTuVwXyZ",
-    ...
-  }
-}
+**Проверка окружения:**
+```bash
+python3 --version  # Должен быть ≥ 3.8
+pip3 --version
 ```
 
-Скопируй `client_id` и `client_secret`.
+---
 
-### 2.8 Сохранить в .env
+## Часть 1: Google Cloud Console (выполняет ЧЕЛОВЕК)
 
+### Шаг 1.1: Создать проект
+
+1. Открой https://console.cloud.google.com/
+2. В верхнем меню нажми **"Select a project"**
+3. В открывшемся окне нажми **"NEW PROJECT"** (справа сверху)
+4. Заполни:
+   - Project name: `youtube-analytics-bot` (или любое другое)
+   - Organization: оставь по умолчанию
+5. Нажми **"CREATE"**
+6. Подожди 10-20 секунд пока проект создаётся
+7. Убедись что новый проект выбран (имя проекта показывается в верхнем меню)
+
+---
+
+### Шаг 1.2: Включить YouTube Data API v3
+
+1. В меню слева (☰) → **"APIs & Services"** → **"Library"**
+2. В поиске напиши: `YouTube Data API v3`
+3. Кликни на **"YouTube Data API v3"**
+4. Нажми синюю кнопку **"ENABLE"**
+5. Подожди пока API включится (5-10 секунд)
+
+**Зачем нужен:** Для получения публичных данных о видео (названия, длительность, общее количество подписчиков).
+
+---
+
+### Шаг 1.3: Создать API Key
+
+1. **"APIs & Services"** → **"Credentials"**
+2. Нажми **"+ CREATE CREDENTIALS"** (сверху)
+3. Выбери **"API key"**
+4. Google создаст ключ и покажет его — скопируй (начинается с `AIza...`)
+5. *(Опционально, для безопасности)* Нажми **"RESTRICT KEY"**:
+   - Application restrictions: выбери **"None"** (или "IP addresses" если знаешь IP твоего VPS)
+   - API restrictions: выбери **"Restrict key"** → отметь только **"YouTube Data API v3"**
+   - Нажми **"SAVE"**
+
+**Сохрани ключ:**
+```bash
+echo 'YOUTUBE_API_KEY="AIzaSy...твой_ключ"' >> /data/.openclaw/.env
+```
+
+Замени `AIzaSy...твой_ключ` на реальный ключ.
+
+**Проверка:**
+```bash
+grep YOUTUBE_API_KEY /data/.openclaw/.env
+# Должно показать: YOUTUBE_API_KEY="AIza..."
+```
+
+---
+
+### Шаг 1.4: Включить YouTube Analytics API
+
+1. **"APIs & Services"** → **"Library"**
+2. Поиск: `YouTube Analytics API`
+3. Кликни на **"YouTube Analytics API"**
+4. Нажми **"ENABLE"**
+
+**Зачем нужен:** Для получения закрытой аналитики (просмотры, watch time, новые подписчики, engagement).
+
+---
+
+### Шаг 1.5: Включить YouTube Reporting API
+
+1. **"APIs & Services"** → **"Library"**
+2. Поиск: `YouTube Reporting API`
+3. Кликни на **"YouTube Reporting API"**
+4. Нажми **"ENABLE"**
+
+**Зачем нужен:** Для получения bulk отчётов с CTR по превью и детальными источниками трафика (Analytics API их не даёт).
+
+---
+
+### Шаг 1.6: Настроить OAuth Consent Screen
+
+**⚠️ ВАЖНО:** Без правильной настройки OAuth авторизация не пройдёт!
+
+1. **"APIs & Services"** → **"OAuth consent screen"** (слева в меню)
+
+2. **User Type:**
+   - Выбери **"External"** (даже если это твой личный бот)
+   - Нажми **"CREATE"**
+
+> 💡 **Почему External:** "Internal" работает только для Google Workspace организаций. Для личного YouTube канала всегда выбирай "External".
+
+3. **OAuth consent screen (вкладка 1/4):**
+   - App name: `YouTube Analytics Bot` (или любое)
+   - User support email: твой email
+   - App logo: можно пропустить
+   - App domain: можно пропустить
+   - Developer contact information: твой email
+   - Нажми **"SAVE AND CONTINUE"**
+
+4. **Scopes (вкладка 2/4):**
+   - Нажми **"ADD OR REMOVE SCOPES"**
+   - В поиске найди и отметь:
+     - `https://www.googleapis.com/auth/youtube.readonly`
+     - `https://www.googleapis.com/auth/yt-analytics.readonly`
+   - Нажми **"UPDATE"**
+   - Нажми **"SAVE AND CONTINUE"**
+
+> 💡 **Важно:** Скоуп `yt-analytics-monetary.readonly` НЕ нужен (он для монетизации). Достаточно двух указанных.
+
+5. **Test users (вкладка 3/4):**
+   - Нажми **"+ ADD USERS"**
+   - Введи email владельца YouTube канала (того Google аккаунта, через который будешь авторизовываться)
+   - Нажми **"ADD"**
+   - Нажми **"SAVE AND CONTINUE"**
+
+> ⚠️ **КРИТИЧНО:** Если не добавишь email — OAuth упадёт с ошибкой "access_denied". Обязательно добавь!
+
+6. **Summary (вкладка 4/4):**
+   - Проверь что всё правильно
+   - Нажми **"BACK TO DASHBOARD"**
+
+---
+
+### Шаг 1.7: Опубликовать OAuth App (Publishing Status)
+
+**⚠️ КРИТИЧНО ДЛЯ CTR:** Без Publishing mode Reporting API блокирует videoThumbnailImpressions!
+
+1. На экране **"OAuth consent screen"** найди секцию **"Publishing status"**
+2. Если статус **"Testing"** — нажми кнопку **"PUBLISH APP"**
+3. Google покажет предупреждение "Your app will be available to any user with a Google Account" — это нормально, нажми **"CONFIRM"**
+4. Статус изменится на **"In production"**
+
+> 💡 **Почему это важно:** В Testing mode Google ограничивает доступ к некоторым метрикам. В частности, `videoThumbnailImpressions` (нужен для CTR) доступен ТОЛЬКО в Production mode.
+
+---
+
+### Шаг 1.8: Создать OAuth Client ID
+
+1. **"APIs & Services"** → **"Credentials"**
+2. Нажми **"+ CREATE CREDENTIALS"** → **"OAuth client ID"**
+3. **Application type:** выбери **"Desktop app"**
+4. **Name:** `youtube-analytics-desktop` (или любое)
+5. Нажми **"CREATE"**
+6. Google покажет окно с Client ID и Client Secret — нажми **"OK"** (мы скачаем файл дальше)
+
+7. В списке Credentials найди созданный OAuth 2.0 Client ID
+8. Справа нажми иконку **⬇ Download** (скачать JSON)
+9. Сохрани файл (будет называться `client_secret_123...json`)
+
+10. Открой скачанный файл в текстовом редакторе
+11. Найди два значения:
+    ```json
+    {
+      "installed": {
+        "client_id": "123456789-abcdefg.apps.googleusercontent.com",
+        "client_secret": "GOCSPX-aBcDeFgHiJkLmNoPqRsTuVwXyZ",
+        ...
+      }
+    }
+    ```
+
+12. Скопируй `client_id` и `client_secret`
+
+**Сохрани в .env:**
 ```bash
 cat >> /data/.openclaw/.env << 'EOF'
 YT_CLIENT_ID="123456789-abcdefg.apps.googleusercontent.com"
@@ -116,425 +190,420 @@ YT_CLIENT_SECRET="GOCSPX-aBcDeFgHiJkLmNoPqRsTuVwXyZ"
 EOF
 ```
 
-Замени на свои значения.
+Замени значения на свои!
+
+**Проверка:**
+```bash
+grep YT_CLIENT /data/.openclaw/.env
+# Должно показать обе строки
+```
 
 ---
 
-## Шаг 3: Получить Refresh Token (OAuth)
+## Часть 2: Установка Skill (выполняет OpenClaw)
 
-Чтобы скрипт работал автоматически без твоего участия, нужно один раз получить `refresh_token` (постоянный токен, который не истекает).
-
-### 3.1 Создать директорию для токена
+### Шаг 2.1: Клонировать repo
 
 ```bash
-mkdir -p /data/.openclaw/workspace/projects/yt-analytics
+cd /data/.openclaw/workspace/skills
+git clone https://github.com/mail44bit-a11y/openclaw-yt-weekly-report.git yt-weekly-report
+cd yt-weekly-report
 ```
 
-### 3.2 Запустить OAuth Flow (интерактивно)
-
-Я создам Python скрипт для получения токена:
+### Шаг 2.2: Установить зависимости
 
 ```bash
-cd ~/.openclaw/workspace/skills/yt-weekly-report/scripts
+pip3 install -r requirements.txt
+```
+
+**Если ошибка "Permission denied":**
+```bash
+pip3 install --user -r requirements.txt
+```
+
+---
+
+## Часть 3: OAuth Авторизация (выполняет ЧЕЛОВЕК + скрипт)
+
+### Шаг 3.1: Запустить get_oauth_token.py
+
+```bash
+cd /data/.openclaw/workspace/skills/yt-weekly-report/scripts
 python3 get_oauth_token.py
 ```
 
-Скрипт:
-1. Откроет URL в браузере
-2. Попросит тебя войти в Google аккаунт владельца канала
-3. Попросит разрешить доступ
-4. Вернёт код, который нужно вставить в терминал
-5. Сохранит `refresh_token` в `projects/yt-analytics/token.json`
+### Шаг 3.2: Авторизоваться
 
-### 3.3 Скрипт get_oauth_token.py
+Скрипт выведет URL вида:
+```
+📋 Шаг 1: Открой эту ссылку в браузере:
 
-Создам скрипт сейчас:
+https://accounts.google.com/o/oauth2/v2/auth?client_id=...
+```
 
-```python
-#!/usr/bin/env python3
-"""
-Get OAuth refresh_token for YouTube Analytics API.
-Run once to authorize and save token.json
-"""
+**Действия:**
+1. **Скопируй URL** (весь, полностью)
+2. **Открой в браузере**
+3. **Войди** в Google аккаунт владельца YouTube канала (тот который добавил в Test Users)
+4. Google покажет экран **"YouTube Analytics Bot wants to access your Google Account"**
+5. Список разрешений:
+   - View your YouTube account
+   - View YouTube Analytics reports
+6. Нажми **"Continue"** (или "Allow")
 
-import os
-import sys
-import json
-from urllib.parse import urlencode
+### Шаг 3.3: Получить authorization code
 
-# Load .env
-env = {}
-env_path = '/data/.openclaw/.env'
-if os.path.exists(env_path):
-    with open(env_path) as f:
-        for line in f:
-            line = line.strip()
-            if '=' in line and not line.startswith('#'):
-                key, val = line.split('=', 1)
-                env[key] = val.strip('"').strip("'")
+**Вариант A (код показывается на странице):**
+- Google покажет страницу с кодом вида `4/0Adeu5BV...`
+- Скопируй код
 
-CLIENT_ID = env.get('YT_CLIENT_ID')
-CLIENT_SECRET = env.get('YT_CLIENT_SECRET')
+**Вариант B (redirect на localhost — ошибка "This site can't be reached"):**
+- Посмотри в адресную строку браузера
+- Будет URL вида `http://localhost/?code=4/0Adeu5BV...&scope=...`
+- Скопируй всё что идёт после `code=` и до `&scope`
+- Например: `4/0Adeu5BV-abcXYZ123`
 
-if not CLIENT_ID or not CLIENT_SECRET:
-    print("❌ YT_CLIENT_ID или YT_CLIENT_SECRET не найдены в /data/.openclaw/.env")
-    sys.exit(1)
+### Шаг 3.4: Вставить код
 
-SCOPES = [
-    'https://www.googleapis.com/auth/youtube.readonly',
-    'https://www.googleapis.com/auth/yt-analytics.readonly'
-]
+Вернись в терминал, вставь скопированный код:
+```
+📥 Вставь код авторизации сюда: 4/0Adeu5BV-abcXYZ123
+```
 
-REDIRECT_URI = 'urn:ietf:wg:oauth:2.0:oob'
+Нажми Enter.
 
-# Step 1: Generate authorization URL
-auth_url = 'https://accounts.google.com/o/oauth2/v2/auth?' + urlencode({
-    'client_id': CLIENT_ID,
-    'redirect_uri': REDIRECT_URI,
-    'response_type': 'code',
-    'scope': ' '.join(SCOPES),
-    'access_type': 'offline',
-    'prompt': 'consent'
-})
+### Шаг 3.5: Проверка результата
 
-print("\n📋 Шаг 1: Открой эту ссылку в браузере:\n")
-print(auth_url)
-print("\n")
+Скрипт сохранит токен и выведет:
+```
+✅ Токен сохранён: /data/.openclaw/workspace/projects/yt-analytics/token.json
 
-# Step 2: Get authorization code
-auth_code = input("📥 Вставь код авторизации сюда: ").strip()
-
-if not auth_code:
-    print("❌ Код не введён")
-    sys.exit(1)
-
-# Step 3: Exchange code for tokens
-import requests
-
-resp = requests.post('https://oauth2.googleapis.com/token', data={
-    'client_id': CLIENT_ID,
-    'client_secret': CLIENT_SECRET,
-    'code': auth_code,
-    'redirect_uri': REDIRECT_URI,
-    'grant_type': 'authorization_code'
-}, timeout=15)
-
-if resp.status_code != 200:
-    print(f"❌ Ошибка получения токена: {resp.status_code}")
-    print(resp.text)
-    sys.exit(1)
-
-tokens = resp.json()
-
-# Step 4: Save tokens
-token_data = {
-    'access_token': tokens['access_token'],
-    'refresh_token': tokens['refresh_token'],
-    'expires_in': tokens['expires_in'],
-    'token_type': tokens['token_type'],
-    'scope': tokens['scope'],
-    'created_at': tokens.get('created_at'),
-    'updated_at': None
+Содержимое (refresh_token сокращён для безопасности):
+{
+  "access_token": "ya29.a0A...",
+  "refresh_token": "1//0g...",
+  "expires_at": 1710886800
 }
 
-token_path = '/data/.openclaw/workspace/projects/yt-analytics/token.json'
-os.makedirs(os.path.dirname(token_path), exist_ok=True)
-
-with open(token_path, 'w') as f:
-    json.dump(token_data, f, indent=2)
-
-print(f"\n✅ Токен сохранён: {token_path}")
-print(f"🔑 Refresh token: {tokens['refresh_token'][:20]}...")
-print("\nГотово! Теперь можно запускать weekly_report_v2.py")
+✅ OAuth настроен! Теперь можешь:
+1. Создать Reporting API jobs: python3 create_reporting_jobs.py
+2. Получить Channel ID: python3 get_channel_id.py
 ```
+
+**⚠️ ВАЖНО:** `refresh_token` — это постоянный ключ авторизации. Храни его в секрете! С ним можно получить полный доступ к аналитике канала.
+
+**Если потерял token.json:** Просто запусти `get_oauth_token.py` снова.
 
 ---
 
-## Шаг 4: YouTube Reporting API (bulk reports)
+## Часть 4: Reporting API Jobs (выполняет OpenClaw)
 
-YouTube Reporting API автоматически генерирует bulk отчёты каждый день. Они содержат подробные метрики, включая CTR по превью.
-
-### 4.1 Создать Reporting Jobs (один раз)
-
-После получения OAuth токена нужно создать 3 типа отчётов:
-
-1. **Combined report** (channel_combined_a2) — просмотры, watch time по видео
-2. **Traffic sources** (channel_traffic_source_a2) — откуда пришли зрители
-3. **Reach & CTR** (channel_basic_a2) — показы превью, CTR
-
-Reporting jobs создаются один раз и работают постоянно. Google автоматически генерирует новые отчёты каждый день.
-
-### 4.2 Скрипт для создания jobs
-
-Создам скрипт `create_reporting_jobs.py`:
-
-```python
-#!/usr/bin/env python3
-"""
-Create YouTube Reporting API jobs (run once).
-"""
-
-import sys
-import os
-
-# Add lib to path
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'lib'))
-
-from auth import get_access_token
-import requests
-
-REPORT_TYPES = [
-    {
-        'name': 'channel_combined_a2',
-        'description': 'Combined channel stats (views, watch time)'
-    },
-    {
-        'name': 'channel_traffic_source_a2',
-        'description': 'Traffic sources breakdown'
-    },
-    {
-        'name': 'channel_basic_a2',
-        'description': 'Reach and CTR metrics'
-    }
-]
-
-def create_job(token, report_type, description):
-    """Create a reporting job."""
-    headers = {'Authorization': f'Bearer {token}'}
-    
-    resp = requests.post(
-        'https://youtubereporting.googleapis.com/v1/jobs',
-        headers=headers,
-        json={
-            'reportTypeId': report_type,
-            'name': description
-        },
-        timeout=15
-    )
-    
-    if resp.status_code == 200:
-        job = resp.json()
-        print(f"✅ Created job: {job['name']} (ID: {job['id']})")
-        return job['id']
-    elif resp.status_code == 409:
-        print(f"ℹ️ Job already exists: {report_type}")
-        return None
-    else:
-        print(f"❌ Failed to create {report_type}: {resp.status_code}")
-        print(resp.text)
-        return None
-
-def main():
-    token = get_access_token()
-    
-    print("Creating YouTube Reporting API jobs...\n")
-    
-    for rt in REPORT_TYPES:
-        create_job(token, rt['name'], rt['description'])
-        print()
-    
-    print("✅ Done! Reports will be generated daily.")
-    print("Note: First reports may take 24-48h to appear.")
-
-if __name__ == '__main__':
-    main()
-```
-
-Запусти:
+### Шаг 4.1: Создать jobs
 
 ```bash
-cd ~/.openclaw/workspace/skills/yt-weekly-report/scripts
+cd /data/.openclaw/workspace/skills/yt-weekly-report/scripts
 python3 create_reporting_jobs.py
 ```
 
-### 4.3 Узнать Job IDs
+**Ожидаемый вывод:**
+```
+Creating YouTube Reporting API jobs...
 
-После создания jobs нужно узнать их ID и прописать в `weekly_report_v2.py`.
+✅ Created job: Combined channel stats (views, watch time)
+   ID: 1a2b3c4d
+   Type: channel_combined_a2
 
-Скрипт для получения ID:
+✅ Created job: Traffic sources breakdown
+   ID: 5e6f7g8h
+   Type: channel_traffic_source_a2
 
-```python
-#!/usr/bin/env python3
-import sys, os
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'lib'))
-from auth import get_access_token
-import requests
+✅ Created job: Reach and CTR metrics
+   ID: 9i0j1k2l
+   Type: channel_basic_a2
 
-token = get_access_token()
-resp = requests.get(
-    'https://youtubereporting.googleapis.com/v1/jobs',
-    headers={'Authorization': f'Bearer {token}'},
-    timeout=15
-)
+✅ Done! Reports will be generated daily.
+Note: First reports may take 24-48h to appear.
 
-if resp.status_code == 200:
-    jobs = resp.json().get('jobs', [])
-    print("\n📋 Reporting Jobs:\n")
-    for job in jobs:
-        print(f"Name: {job['name']}")
-        print(f"ID:   {job['id']}")
-        print(f"Type: {job['reportTypeId']}")
-        print()
-else:
-    print(f"❌ Error: {resp.status_code}")
+Не забудь запустить list_reporting_jobs.py чтобы получить Job IDs!
 ```
 
-Запусти:
+**Если видишь "Job already exists" (код 409):**
+- Это нормально! Jobs уже созданы ранее
+- Можешь пропустить этот шаг
+
+### Шаг 4.2: Проверить созданные jobs (опционально)
 
 ```bash
 python3 list_reporting_jobs.py
 ```
 
-Скопируй ID каждого job и обнови в `weekly_report_v2.py`:
+Должно показать 3 job с их ID.
 
-```python
-jobs = {
-    'combined': 'ТВОЙ_JOB_ID_1',
-    'traffic': 'ТВОЙ_JOB_ID_2',
-    'reach_ctr': 'ТВОЙ_JOB_ID_3'
-}
+---
+
+## Часть 5: Получить Channel ID (выполняет ЧЕЛОВЕК + скрипт)
+
+### Шаг 5.1: Запустить get_channel_id.py
+
+```bash
+cd /data/.openclaw/workspace/skills/yt-weekly-report/scripts
+python3 get_channel_id.py
+```
+
+### Шаг 5.2: Выбрать способ
+
+Скрипт предложит 3 варианта:
+
+**Вариант 1:** Если знаешь username канала (youtube.com/@username)
+**Вариант 2:** Поиск по handle
+**Вариант 3:** Через OAuth токен (самый простой — используй его!)
+
+Выбери **3**.
+
+### Шаг 5.3: Скопировать Channel ID
+
+Скрипт выведет:
+```
+✅ Найден канал: AI для бизнеса. Системное Управление
+👥 Подписчики: 193
+📋 Channel ID: UCChwY0b-lEWjWcEZ57SsnxA
+
+💾 Сохрани этот ID — он понадобится для настройки skill
+```
+
+**Скопируй Channel ID** (начинается с `UC...`).
+
+---
+
+## Часть 6: Настроить Skill (выполняет OpenClaw)
+
+### Шаг 6.1: Заменить Channel ID в коде
+
+```bash
+cd /data/.openclaw/workspace/skills/yt-weekly-report
+sed -i 's/YOUR_CHANNEL_ID_HERE/UCChwY0b-lEWjWcEZ57SsnxA/' scripts/lib/data.py
+```
+
+Замени `UCChwY0b-lEWjWcEZ57SsnxA` на твой Channel ID!
+
+**Проверка:**
+```bash
+grep CHANNEL_ID scripts/lib/data.py
+# Должно показать: CHANNEL_ID = "UCxxx...твой_ID"
 ```
 
 ---
 
-## Шаг 5: Тестовый запуск
+## Часть 7: Тестовый Запуск (выполняет OpenClaw)
 
-Теперь всё готово! Запусти скрипт вручную:
+### Шаг 7.1: Запустить отчёт
 
 ```bash
-cd ~/.openclaw/workspace/skills/yt-weekly-report/scripts
+cd /data/.openclaw/workspace/skills/yt-weekly-report/scripts
 python3 weekly_report_v2.py
 ```
 
-Если всё работает, увидишь:
+### Шаг 7.2: Что должно произойти
 
+**Первые 24-48 часов после создания Reporting jobs:**
 ```
-Generating report for 2026-W12 (2026-03-16 to 2026-03-22)
-Downloading Reporting API data...
-Downloading Analytics API data...
-Getting total subscriber count...
-Getting details for 15 videos...
+⚠️ Reporting API пока не вернул данных. Это нормально в первые 24-48 часов.
+📊 Отчёт будет неполным (без CTR и источников трафика).
+
 ✅ Saved data for 2026-W12
+
+📊 YouTube Weekly Report (2026-W12)
+📅 16 Mar - 22 Mar 2026
+
+**📺 Канал:**
+👁 Просмотры: 1,234
+⏱ Watch time: 45.6 часов
+👥 Подписчики: новые +12, отписки -3, всего: 198
+
+🎬 **SHORTS (≤2 мин): 12 видео**
+...
 ```
 
-И затем — форматированный Telegram-отчёт.
+**После 24-48 часов (когда Reporting API даст данные):**
+```
+✅ Saved data for 2026-W12
+
+📊 YouTube Weekly Report (2026-W12)
+📅 16 Mar - 22 Mar 2026
+
+**📺 Канал:**
+👁 Просмотры: 1,234 ↑15%
+⏱ Watch time: 45.6 часов ↓3%
+👥 Подписчики: новые +12, отписки -3, всего: 198
+
+🖼 **Показы превью: 9,110 | CTR: 3.07%**
+
+🎬 **SHORTS (≤2 мин): 12 видео**
+Просмотры: 1,096 (97% всех)
+Watch time: 24.4 часа
+Средний просмотр: 8 секунд
+
+**Топ-3:**
+1. 7 постов в неделю: AI-копирайтер — 1,400 👁
+2. Черновик от ИИ: как добавить душу — 1,343 👁
+3. Создавай контент, технику берёт система — 1,023 👁
+
+🚦 **Источники трафика:**
+📱 YouTube Shorts feed: 920 просмотров (83%)
+🔎 YouTube Search: 13 просмотров (1.2%)
+📺 Browse features: 87 просмотров (7.9%)
+
+**CTR по источникам:**
+📱 Shorts feed: 3.5% (хорошо!)
+🔎 Search: 1.8% (можно выше)
+📺 Browse: 4.2% (отлично)
+
+🎯 **Рекомендации:**
+1. Shorts удержание 8 сек — вырежь первые 3 секунды (сразу к сути)
+2. Search CTR 1.8% — протестируй превью с крупным текстом
+3. 83% трафика из Shorts feed — удвой публикацию (2→4 в день)
+```
+
+### Шаг 7.3: Ошибки и решения
+
+**❌ "Token expired"**
+```bash
+python3 get_oauth_token.py  # Получи новый токен
+```
+
+**❌ "403 Forbidden: Insufficient Permission"**
+- Проверь scopes в OAuth (должны быть youtube.readonly + yt-analytics.readonly)
+- Проверь что OAuth consent в режиме "Published" (не "Testing")
+
+**❌ "404 Not Found"**
+- Проверь Channel ID в `scripts/lib/data.py`
+- Убедись что это правильный ID (начинается с `UC...`)
+
+**❌ "API quota exceeded"**
+- YouTube Data API имеет лимит 10,000 units/день
+- Подожди до следующего дня (quota обновляется в полночь Pacific Time)
 
 ---
 
-## Шаг 6: Настроить Cron Job
+## Часть 8: Cron Job (выполняет OpenClaw)
 
-Теперь настрой автоматический еженедельный запуск.
+### Шаг 8.1: Уточнить timezone
 
-### 6.1 Создать cron task
+Спроси человека: "Какой у тебя timezone?" (например: `America/Sao_Paulo`, `Europe/Moscow`, `America/New_York`)
 
-Используй команду OpenClaw для создания cron job:
+### Шаг 8.2: Создать cron job
 
-```bash
-/cron create --schedule "0 10 * * 1" --model "omniroute/cc/claude-sonnet-4-5-20250929" --prompt "Запусти скрипт ~/.openclaw/workspace/skills/yt-weekly-report/scripts/weekly_report_v2.py и отправь мне результат в Telegram" --name "youtube-weekly-report"
+```python
+proxy_cron(
+  action="add",
+  job={
+    "name": "YouTube Weekly Report",
+    "schedule": {
+      "kind": "cron",
+      "expr": "0 10 * * 1",  # Понедельник 10:00
+      "tz": "America/Sao_Paulo"  # <-- Замени на timezone человека
+    },
+    "sessionTarget": "isolated",
+    "payload": {
+      "kind": "agentTurn",
+      "message": "Запусти еженедельный YouTube отчёт:\n\npython3 /data/.openclaw/workspace/skills/yt-weekly-report/scripts/weekly_report_v2.py\n\nОтправь результат человеку в Telegram.",
+      "model": "omniroute/cc/claude-haiku-4-20250514",
+      "timeoutSeconds": 300
+    },
+    "delivery": {
+      "mode": "announce"
+    }
+  }
+)
 ```
 
-Параметры:
-- `0 10 * * 1` = каждый понедельник в 10:00
-- Модель: Sonnet (сложная задача, требует умного агента)
-- Prompt: запускает скрипт и доставляет результат
+> 💡 **Почему Haiku:** Запуск скрипта и отправка результата — простая задача. Haiku справляется и стоит дешевле. Sonnet нужен только если будешь просить дополнительный анализ данных.
 
-### 6.2 Альтернатива: простой shell script
+### Шаг 8.3: Проверить созданный job
 
-Если нужен более простой вариант (без агента):
-
-```bash
-/cron create --schedule "0 10 * * 1" --shell "cd ~/.openclaw/workspace/skills/yt-weekly-report/scripts && python3 weekly_report_v2.py | tail -n +2" --delivery telegram --name "youtube-weekly-shell"
+**Список всех jobs:**
+```python
+proxy_cron(action="list")
 ```
 
-Здесь:
-- `tail -n +2` — убирает stderr лог (первая строка)
-- `--delivery telegram` — отправляет stdout напрямую в Telegram
+Должен появиться job "YouTube Weekly Report" с `enabled: true`.
 
----
+### Шаг 8.4: Тестовый запуск (опционально)
 
-## Шаг 7: Проверить Cron
-
-Проверь список активных cron jobs:
-
-```bash
-/cron list
+Запустить job вручную (не дожидаясь понедельника):
+```python
+proxy_cron(action="run", jobId="<id_из_списка>")
 ```
-
-Должен появиться `youtube-weekly-report`.
-
-Тестовый запуск (вручную):
-
-```bash
-/cron run youtube-weekly-report
-```
-
----
-
-## Итого: что получилось
-
-✅ **YouTube Data API v3** — базовая информация о видео  
-✅ **YouTube Analytics API** — детальная аналитика канала  
-✅ **YouTube Reporting API** — bulk отчёты с CTR  
-✅ **OAuth Refresh Token** — постоянная авторизация  
-✅ **Автоматический скрипт** — генерирует отчёт + сохраняет JSON  
-✅ **Cron Job** — запускается каждый понедельник в 10:00  
-✅ **Telegram доставка** — отчёт приходит прямо в мессенджер  
 
 ---
 
 ## Troubleshooting
 
-### "Token file not found"
+### Reporting API пустой больше 48 часов
 
+**Возможные причины:**
+1. OAuth consent в "Testing" mode (должен быть "Published")
+2. Jobs не созданы (запусти `list_reporting_jobs.py` — должно быть 3 job)
+3. На канале нет активности (нужен хотя бы 1 просмотр за день)
+
+**Решение:**
 ```bash
-ls -la /data/.openclaw/workspace/projects/yt-analytics/token.json
+# Проверь jobs
+python3 scripts/list_reporting_jobs.py
+
+# Если jobs нет — создай
+python3 scripts/create_reporting_jobs.py
+
+# Проверь OAuth Publishing Status в Google Cloud Console
 ```
 
-Если файла нет — повтори Шаг 3.
+### CTR не появляется даже после 48 часов
 
-### "YT_CLIENT_ID not found in .env"
+**Причина:** OAuth consent в "Testing" mode.
 
-```bash
-cat /data/.openclaw/.env | grep YT_
+**Решение:**
+1. Google Cloud Console → OAuth consent screen
+2. Publishing status: нажми "PUBLISH APP"
+3. Подожди 24 часа (Google обновляет rights после публикации)
+4. Запусти отчёт снова
+
+### Отчёт приходит но без week-over-week стрелок
+
+**Причина:** Первая неделя — нечего сравнивать.
+
+**Решение:** Подожди до второй недели. Скрипт сохраняет данные каждой недели в `projects/yt-analytics/data/weekly/`, со второй недели начнётся сравнение.
+
+### Cron job не запускается
+
+**Проверка:**
+```python
+# Список jobs
+proxy_cron(action="list")
+
+# Логи последнего запуска
+proxy_cron(action="runs", jobId="<id>")
 ```
 
-Если пусто — повтори Шаг 2.8.
-
-### "Analytics API failed: 403"
-
-Проверь:
-1. YouTube Analytics API включён в Google Cloud Console
-2. OAuth consent screen настроен
-3. Твой email добавлен в Test Users
-4. Токен получен для правильного аккаунта (владелец канала)
-
-### "No data in Reporting API"
-
-Reporting API генерирует отчёты с задержкой 24-48 часов после создания jobs.
-
-Проверь:
-
-```bash
-python3 list_reporting_jobs.py
-```
-
-Должны быть 3 активных jobs.
-
-### "Job ID mismatch"
-
-Если скрипт не находит отчёты, проверь Job IDs в `weekly_report_v2.py`:
-
-```bash
-python3 list_reporting_jobs.py
-```
-
-Скопируй правильные ID в словарь `jobs = {...}`.
+**Возможные причины:**
+1. Job disabled (в списке `enabled: false`)
+2. Timezone неправильный (10:00 по другому поясу)
+3. Gateway перезапустился (cron jobs сохраняются но execution queue очищается)
 
 ---
 
-## Документация
+## Итого: Чек-лист готовности
 
-- [YouTube Data API v3](https://developers.google.com/youtube/v3)
-- [YouTube Analytics API](https://developers.google.com/youtube/analytics)
-- [YouTube Reporting API](https://developers.google.com/youtube/reporting/v1)
-- [OAuth 2.0 for Desktop Apps](https://developers.google.com/identity/protocols/oauth2/native-app)
+✅ YouTube Data API v3 включён + API key в .env  
+✅ YouTube Analytics API включён  
+✅ YouTube Reporting API включён  
+✅ OAuth Consent Screen настроен (External, Published, Test Users added)  
+✅ OAuth Client ID создан + credentials в .env  
+✅ OAuth токен получен (token.json существует)  
+✅ Reporting jobs созданы (3 штуки)  
+✅ Channel ID получен и прописан в data.py  
+✅ Тестовый запуск успешен (отчёт сгенерирован)  
+✅ Cron job создан (понедельник 10:00)  
+
+**Поздравляю! Настройка завершена.** 🎉
+
+Жди до следующего понедельника — отчёт придёт автоматически.

@@ -42,7 +42,7 @@ pip3 install -r requirements.txt
 2. **YouTube Analytics API** — OAuth для закрытой аналитики
 3. **YouTube Reporting API** — jobs для CTR по превью
 
-Подробная инструкция: [references/setup-guide.md](references/setup-guide.md)
+**📖 Подробная пошаговая инструкция:** [references/setup-guide.md](references/setup-guide.md) — ВСЕ шаги с детальными объяснениями, проверками и troubleshooting
 
 **Быстрая версия:**
 
