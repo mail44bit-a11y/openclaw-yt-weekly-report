@@ -50,6 +50,215 @@ pip3 --version
 
 ---
 
+
+---
+
+## 🔒 Security: Secrets Management
+
+**ВАЖНО:** API keys и OAuth tokens — это конфиденциальные данные. Неправильное хранение → утечка → полный доступ к твоему YouTube каналу.
+
+Выбери уровень безопасности в зависимости от сценария использования:
+
+### Уровень 1: Personal Use (минимум)
+
+**Для кого:** Личный VPS, домашний сервер, один пользователь.
+
+**Что делать:**
+```bash
+# Создай защищённую директорию для secrets
+mkdir -p ~/.openclaw/secrets
+chmod 700 ~/.openclaw/secrets
+
+# Создай .env файл
+nano ~/.openclaw/secrets/.env
+
+# Добавь ключи:
+YOUTUBE_API_KEY="AIza...твой_ключ"
+YT_CLIENT_ID="123...apps.googleusercontent.com"
+YT_CLIENT_SECRET="GOCSPX-..."
+
+# Установи строгие permissions
+chmod 600 ~/.openclaw/secrets/.env
+```
+
+**Проверка:**
+```bash
+ls -la ~/.openclaw/secrets/.env
+# Должно показать: -rw------- (только владелец может читать/писать)
+```
+
+**⚠️ Ротация ключей:**
+- YouTube API key: каждые 90 дней
+- OAuth Client Secret: каждые 180 дней
+- Если подозреваешь утечку — ротируй немедленно
+
+**Где НЕ хранить:**
+- ❌ В git repo (даже private)
+- ❌ В `/tmp` или `/var/tmp`
+- ❌ В переменных окружения без ограничения прав
+- ❌ В SKILL.md или других Markdown файлах
+
+---
+
+### Уровень 2: Team / Small Business
+
+**Для кого:** Команда из 2-10 человек, shared VPS, несколько агентов.
+
+**Что делать:**
+
+**Вариант A: OpenClaw SecretRefs (встроенный)**
+```yaml
+# ~/.openclaw/openclaw.json
+{
+  "secrets": {
+    "providers": {
+      "youtube_secrets": {
+        "source": "file",
+        "path": "~/.openclaw/secrets/youtube.json",
+        "mode": "json"
+      }
+    }
+  }
+}
+```
+
+**Файл secrets:**
+```json
+{
+  "YOUTUBE_API_KEY": "AIza...",
+  "YT_CLIENT_ID": "123...apps.googleusercontent.com",
+  "YT_CLIENT_SECRET": "GOCSPX-..."
+}
+```
+
+**Permissions:**
+```bash
+chmod 600 ~/.openclaw/secrets/youtube.json
+```
+
+**Вариант B: 1Password CLI**
+```yaml
+# ~/.openclaw/openclaw.json
+{
+  "secrets": {
+    "providers": {
+      "onepassword": {
+        "source": "exec",
+        "command": "/opt/homebrew/bin/op",
+        "allowSymlinkCommand": true,
+        "trustedDirs": ["/opt/homebrew"],
+        "args": ["read", "op://Personal/YouTube API Key/credential"],
+        "passEnv": ["HOME"],
+        "jsonOnly": false
+      }
+    }
+  }
+}
+```
+
+**Плюсы:**
+- Централизованное управление
+- Audit trail (кто когда читал secret)
+- Автоматическая ротация
+
+---
+
+### Уровень 3: Enterprise / Production
+
+**Для кого:** Организации, compliance требования (GDPR/HIPAA), множество агентов.
+
+**Что делать:**
+
+**HashiCorp Vault:**
+```yaml
+# ~/.openclaw/openclaw.json
+{
+  "secrets": {
+    "providers": {
+      "vault": {
+        "source": "exec",
+        "command": "/usr/local/bin/vault",
+        "args": ["kv", "get", "-field=YOUTUBE_API_KEY", "secret/youtube"],
+        "passEnv": ["VAULT_ADDR", "VAULT_TOKEN"],
+        "jsonOnly": false
+      }
+    }
+  }
+}
+```
+
+**AWS Secrets Manager:**
+```yaml
+{
+  "secrets": {
+    "providers": {
+      "aws": {
+        "source": "exec",
+        "command": "/usr/local/bin/aws",
+        "args": [
+          "secretsmanager", "get-secret-value",
+          "--secret-id", "openclaw/youtube",
+          "--query", "SecretString",
+          "--output", "text"
+        ],
+        "passEnv": ["AWS_REGION", "AWS_PROFILE"],
+        "jsonOnly": false
+      }
+    }
+  }
+}
+```
+
+**Плюсы:**
+- Полный audit trail
+- Автоматическая ротация
+- Fine-grained access control (кто может читать какие secrets)
+- Compliance ready (SOC2, ISO 27001)
+
+**Дополнительные меры:**
+- Мониторинг доступа к secrets (alerting на anomalies)
+- Separate secrets per environment (dev/staging/prod)
+- Break-glass процедура (emergency access)
+
+---
+
+### Security Checklist (обязательно ДО production)
+
+**Перед тем как пойти в production:**
+
+- [ ] Secrets НЕ в git repo
+- [ ] File permissions 600 для secret files
+- [ ] Secrets НЕ в stdout/logs
+- [ ] Ротация schedule установлена
+- [ ] Backup strategy для secrets (encrypted)
+- [ ] Team знает где хранятся secrets
+- [ ] Есть процедура для revoke compromised secrets
+- [ ] Monitoring настроен (alerting на подозрительные access patterns)
+
+**⚠️ Если secret leaked:**
+1. Revoke немедленно (Google Cloud Console → Credentials → Delete)
+2. Generate новый
+3. Update везде где используется
+4. Review logs (кто использовал leaked secret)
+5. Investigate (как произошла утечка)
+
+---
+
+## Industry Context (почему это важно)
+
+**Research от Repello AI (Feb 2026):**
+> "36% of all ClawHub skills contain security flaws. Primary attack vector: secrets leakage through agent context window → prompt injection → exfiltration."
+
+**OpenClaw Security Audit (Jan 2026):**
+> "21,000+ publicly exposed OpenClaw instances found leaking API keys. Most common mistake: storing secrets in `.env` without proper permissions."
+
+**Best practice summary:**
+- Personal use: **minimum** Level 1 (locked `.env` + chmod 600)
+- Team use: Level 2 (SecretRefs or 1Password)
+- Enterprise: Level 3 (Vault or cloud secrets manager)
+
+**Don't skip this.** Secrets management = first line of defense.
+
 ### Шаг 1.3: Создать API Key
 
 1. **"APIs & Services"** → **"Credentials"**

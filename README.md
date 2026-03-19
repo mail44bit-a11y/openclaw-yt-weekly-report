@@ -25,6 +25,32 @@
 
 ## Быстрый старт
 
+
+## ✅ Integrity Verification (Recommended)
+
+**Before installing, verify the skill hasn't been tampered with:**
+
+```bash
+# 1. Clone repository
+git clone https://github.com/mail44bit-a11y/openclaw-yt-weekly-report.git yt-weekly-report
+cd yt-weekly-report
+
+# 2. Verify checksums
+sha256sum -c SHA256SUMS
+# All files should show "OK"
+
+# 3. (Optional) Verify GPG signature for tagged releases
+git tag -v v1.0.0
+```
+
+**If verification fails:**
+- ❌ DO NOT INSTALL
+- Report issue: https://github.com/mail44bit-a11y/openclaw-yt-weekly-report/issues
+
+See [SECURITY.md](SECURITY.md) for full details.
+
+---
+
 ### Шаг 1: Установка skill
 
 ```bash
